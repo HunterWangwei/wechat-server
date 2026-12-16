@@ -390,7 +390,7 @@ export default function WeChatConfigPanel({ serverAddress, onSaved }) {
                 </button>
               </div>
               <p className="mt-1.5 text-xs text-slate-500">
-                与微信公众号后台「消息加解密密钥」对应。
+                已支持微信「安全模式（AES）」自动加解密与 <code className="font-mono text-slate-700">msg_signature</code> 校验；明文模式可留空。
               </p>
             </div>
           </div>

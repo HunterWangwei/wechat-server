@@ -88,20 +88,20 @@ export default function Dashboard({ status, onRefreshStatus }) {
 
         <div className="card p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>微信接入配置</span>
-            {status?.wechat_configured ? (
+            <span>AccessToken 状态</span>
+            {status?.access_token_valid ? (
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             ) : (
               <ShieldAlert className="h-4 w-4 text-amber-500" />
             )}
           </div>
           <div className="mt-2 text-lg font-semibold text-slate-900">
-            {status?.wechat_configured ? '已配置完整' : '待完善配置'}
+            {status?.access_token_valid ? '有效运行中' : '未就绪'}
           </div>
-          <div className="mt-1 text-xs text-slate-500">
-            {status?.wechat_configured
-              ? 'Token / AppID / AppSecret 已就绪'
-              : '请检查 Token、AppID 与 AppSecret'}
+          <div className="mt-1 truncate text-xs text-slate-500" title={status?.access_token_error || ''}>
+            {status?.access_token_valid
+              ? `剩余约 ${Math.ceil((status.access_token_expires_in || 0) / 60)} 分钟自动刷新`
+              : status?.access_token_error || '请检查 AppID 与 AppSecret'}
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
+  FileSearch,
   Info,
   KeyRound,
   LogIn,
@@ -49,6 +50,12 @@ export default function Layout({ status, children }) {
       end: true,
     },
     {
+      to: '/audit-logs',
+      label: '回调审计日志',
+      icon: FileSearch,
+      show: isRoot(user),
+    },
+    {
       to: '/settings/system',
       label: '系统设置',
       icon: Sliders,
@@ -74,23 +81,15 @@ export default function Layout({ status, children }) {
     },
   ].filter((item) => item.show);
 
-  if (isAuthPage) {
+  if (isAuthPage || !user) {
     return (
       <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-emerald-50/40">
-        <header className="h-16 border-b border-slate-200/70 bg-white/80 backdrop-blur px-6 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="Logo" className="h-8 w-8 rounded-lg" />
-            <span className="font-semibold text-slate-900 tracking-tight">
-              {status?.system_name || 'WeChat Server'}
-            </span>
-          </Link>
-          <Link to="/" className="btn-secondary">
-            返回首页
-          </Link>
-        </header>
         <main className="flex-1 flex items-center justify-center p-6">
           {children}
         </main>
+        <footer className="py-4 text-center text-xs text-slate-400">
+          {status?.system_name || 'WeChat Server'}
+        </footer>
       </div>
     );
   }

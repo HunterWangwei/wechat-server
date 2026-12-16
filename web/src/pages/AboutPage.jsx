@@ -14,10 +14,13 @@ export default function AboutPage({ status }) {
   const checkUpdate = async () => {
     setChecking(true);
     try {
-      const res = await API.get(
-        'https://api.github.com/repos/HunterWangwei/wechat-server/releases/latest'
-      );
-      const { tag_name, body, html_url } = res.data;
+      const res = await API.get('/api/release/latest');
+      const { success, message, data } = res.data;
+      if (!success || !data) {
+        showError(message || '检查更新失败，请稍后重试');
+        return;
+      }
+      const { tag_name, body, html_url } = data;
       if (tag_name === currentVersion) {
         showSuccess(`当前已是最新版本：${tag_name}`);
       } else {

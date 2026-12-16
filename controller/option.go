@@ -53,6 +53,9 @@ func UpdateOption(c *gin.Context) {
 		})
 		return
 	}
+	if option.Key == "WeChatAppID" || option.Key == "WeChatAppSecret" {
+		go common.RefreshAccessToken()
+	}
 	if option.Key == "WeChatMenu" {
 		httpResponse, err := http.Post(fmt.Sprintf("https://api.weixin.qq.com/cgi-bin/menu/create?access_token=%s", common.GetAccessToken()), "application/json", bytes.NewBuffer([]byte(option.Value)))
 		if err != nil {

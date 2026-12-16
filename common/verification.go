@@ -1,9 +1,10 @@
 package common
 
 import (
+	"context"
+	"crypto/rand"
 	"github.com/google/uuid"
-	"math"
-	"math/rand"
+	"math/big"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,12 +20,18 @@ const (
 	EmailVerificationPurpose  = "v"
 	PasswordResetPurpose      = "r"
 	WeChatVerificationPurpose = "w"
+	weChatCodeRedisPrefix     = "wechat:code:"
+	weChatCooldownRedisPrefix = "wechat:cooldown:"
 )
 
 var verificationMutex sync.Mutex
 var verificationMap map[string]verificationValue
-var verificationMapMaxSize = 20
+var verificationMapMaxSize = 100
 var VerificationValidMinutes = 3
+
+var weChatCooldownMutex sync.Mutex
+var weChatCooldownMap map[string]time.Time
+var WeChatCodeCooldownSeconds = 30
 
 func GenerateVerificationCode(length int) string {
 	code := uuid.New().String()
@@ -35,22 +42,118 @@ func GenerateVerificationCode(length int) string {
 	return code[:length]
 }
 
-func GenerateAllNumberVerificationCode(length int) string {
-	min := math.Pow10(length - 1)
-	max := math.Pow10(length) - 1
-	code := strconv.Itoa(rand.Intn(int(max-min)) + int(min))
-	if GetWeChatIDByCode(code) != "" {
-		SysError("repeated verification code detected")
-		return GenerateAllNumberVerificationCode(length + 1)
+func cryptoRandInt(minVal, maxVal int64) int64 {
+	if maxVal <= minVal {
+		return minVal
 	}
-	return code
+	diff := big.NewInt(maxVal - minVal + 1)
+	n, err := rand.Int(rand.Reader, diff)
+	if err != nil {
+		return minVal
+	}
+	return minVal + n.Int64()
+}
+
+func hasWeChatCode(code string) bool {
+	if RedisEnabled && RDB != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		exists, err := RDB.Exists(ctx, weChatCodeRedisPrefix+code).Result()
+		if err == nil {
+			return exists > 0
+		}
+	}
+	verificationMutex.Lock()
+	defer verificationMutex.Unlock()
+	value, okay := verificationMap[WeChatVerificationPurpose+code]
+	if !okay {
+		return false
+	}
+	return int(time.Since(value.time).Seconds()) < VerificationValidMinutes*60
+}
+
+func GenerateAllNumberVerificationCode(length int) string {
+	if length < 4 {
+		length = 6
+	}
+	minVal := int64(1)
+	for i := 1; i < length; i++ {
+		minVal *= 10
+	}
+	maxVal := minVal*10 - 1
+	for attempt := 0; attempt < 10; attempt++ {
+		code := strconv.FormatInt(cryptoRandInt(minVal, maxVal), 10)
+		if !hasWeChatCode(code) {
+			return code
+		}
+	}
+	SysError("repeated verification code detected, increasing length")
+	return GenerateAllNumberVerificationCode(length + 1)
+}
+
+func AllowWeChatCodeRequest(openID string) bool {
+	if WeChatCodeCooldownSeconds <= 0 || openID == "" {
+		return true
+	}
+	cooldown := time.Duration(WeChatCodeCooldownSeconds) * time.Second
+	if RedisEnabled && RDB != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		ok, err := RDB.SetNX(ctx, weChatCooldownRedisPrefix+openID, "1", cooldown).Result()
+		if err == nil {
+			return ok
+		}
+		SysError("redis cooldown error, falling back to memory: " + err.Error())
+	}
+
+	weChatCooldownMutex.Lock()
+	defer weChatCooldownMutex.Unlock()
+	now := time.Now()
+	if last, exists := weChatCooldownMap[openID]; exists && now.Sub(last) < cooldown {
+		return false
+	}
+	weChatCooldownMap[openID] = now
+	if len(weChatCooldownMap) > 500 {
+		for k, ts := range weChatCooldownMap {
+			if now.Sub(ts) >= cooldown {
+				delete(weChatCooldownMap, k)
+			}
+		}
+	}
+	return true
+}
+
+func ResetWeChatCodeCooldownForTest() {
+	weChatCooldownMutex.Lock()
+	weChatCooldownMap = make(map[string]time.Time)
+	weChatCooldownMutex.Unlock()
 }
 
 func RegisterWeChatCodeAndID(code string, id string) {
+	if RedisEnabled && RDB != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		ttl := time.Duration(VerificationValidMinutes) * time.Minute
+		if err := RDB.Set(ctx, weChatCodeRedisPrefix+code, id, ttl).Err(); err == nil {
+			return
+		} else {
+			SysError("redis set wechat code failed, falling back to memory: " + err.Error())
+		}
+	}
 	RegisterVerificationCodeWithKey(code, id, WeChatVerificationPurpose)
 }
 
 func GetWeChatIDByCode(code string) string {
+	if RedisEnabled && RDB != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		key := weChatCodeRedisPrefix + code
+		val, err := RDB.Get(ctx, key).Result()
+		if err == nil {
+			_ = RDB.Del(ctx, key).Err()
+			return val
+		}
+	}
 	verificationMutex.Lock()
 	defer verificationMutex.Unlock()
 	value, okay := verificationMap[WeChatVerificationPurpose+code]
@@ -108,6 +211,10 @@ func removeExpiredPairs() {
 
 func init() {
 	verificationMutex.Lock()
-	defer verificationMutex.Unlock()
 	verificationMap = make(map[string]verificationValue)
+	verificationMutex.Unlock()
+
+	weChatCooldownMutex.Lock()
+	weChatCooldownMap = make(map[string]time.Time)
+	weChatCooldownMutex.Unlock()
 }

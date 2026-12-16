@@ -22,7 +22,7 @@ type WeChatMessageRequest struct {
 	EventKey     string   `xml:"EventKey"`
 	MsgId        int64    `xml:"MsgId"`
 	MsgDataId    int64    `xml:"MsgDataId"`
-	Idx          int64    `xml:"Idx"`
+	Idx          int64    `json:"idx" xml:"Idx"`
 }
 
 type WeChatMessageResponse struct {
@@ -34,14 +34,27 @@ type WeChatMessageResponse struct {
 	Content      string   `xml:"Content"`
 }
 
-func ProcessWeChatMessage(req *WeChatMessageRequest, res *WeChatMessageResponse) {
+const (
+	WeChatActionIssueCode       = "issue_code"
+	WeChatActionRateLimited     = "rate_limited"
+	WeChatActionIgnoreMessage   = "ignore_message"
+	WeChatActionInvalidFromUser = "rejected_from_user"
+)
+
+func ProcessWeChatMessage(req *WeChatMessageRequest, res *WeChatMessageResponse) string {
 	if !IsValidWeChatOpenID(req.FromUserName) {
-		return
+		return WeChatActionInvalidFromUser
 	}
 	if req.Content == "\u9a8c\u8bc1\u7801" ||
 		(req.MsgType == "event" && req.Event == "CLICK" && req.EventKey == "USER_VERIFICATION") {
+		if !AllowWeChatCodeRequest(req.FromUserName) {
+			res.Content = "请求过于频繁，请 30 秒后再试"
+			return WeChatActionRateLimited
+		}
 		code := GenerateAllNumberVerificationCode(6)
 		RegisterWeChatCodeAndID(code, req.FromUserName)
 		res.Content = code
+		return WeChatActionIssueCode
 	}
+	return WeChatActionIgnoreMessage
 }

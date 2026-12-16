@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.2.1 - 2026-12-16
+
+### Added
+
+- Add comprehensive WeChat callback audit logging (`wechat_audit_logs` table + structured system logs + `/audit-logs` admin UI) capturing IP, User-Agent, query params, encryption mode, signature result, OpenID, raw XML, AES-decrypted XML, and code exchange events.
+- Add full WeChat Official Account Safe Mode (`encrypt_type=aes`) AES-256-CBC decryption/encryption, `msg_signature` verification, and AppID matching.
+- Add backend cached `/api/release/latest` endpoint with GitHub web redirect fallback to prevent browser GitHub API rate-limit errors when checking for updates.
+
+### Security & Reliability
+
+- Require authentication for all web console routes and provide a standalone `/login` page; return `401` on expired sessions and verify sessions on startup via `/api/user/self`.
+- Switch verification code generation to `crypto/rand`, enforce a 30-second per-OpenID cooldown, and support Redis storage when enabled.
+- Fix `AccessToken` auto-refresh to renew 5 minutes before expiry, log WeChat error codes without wiping valid cached tokens, trigger immediate refresh when `AppID`/`AppSecret` changes, and display live status on the dashboard.
+- Remove unused `/api/file` upload/download routes to reduce attack surface.
+
 ## v0.2.0 - 2026-12-16
 
 ### Changed

@@ -12,6 +12,7 @@ func SetApiRouter(router *gin.Engine) {
 	{
 		apiRouter.GET("/status", controller.GetStatus)
 		apiRouter.GET("/notice", controller.GetNotice)
+		apiRouter.GET("/release/latest", controller.GetLatestRelease)
 		apiRouter.GET("/wechat", controller.WeChatVerification)
 		apiRouter.POST("/wechat", controller.ProcessWeChatMessage)
 		apiRouter.GET("/verification", middleware.CriticalRateLimit(), controller.SendEmailVerification)
@@ -51,11 +52,11 @@ func SetApiRouter(router *gin.Engine) {
 			optionRoute.GET("/", controller.GetOptions)
 			optionRoute.PUT("/", controller.UpdateOption)
 		}
-		fileRoute := apiRouter.Group("/file")
+		auditRoute := apiRouter.Group("/wechat/logs")
+		auditRoute.Use(middleware.RootAuth(), middleware.NoTokenAuth())
 		{
-			fileRoute.GET("/:id", middleware.DownloadRateLimit(), controller.DownloadFile)
-			fileRoute.POST("/", middleware.UserAuth(), middleware.UploadRateLimit(), controller.UploadFile)
-			fileRoute.DELETE("/:id", middleware.UserAuth(), controller.DeleteFile)
+			auditRoute.GET("/", controller.GetWeChatAuditLogs)
+			auditRoute.DELETE("/", controller.ClearWeChatAuditLogs)
 		}
 		wechatRoute := apiRouter.Group("/wechat")
 		wechatRoute.Use(middleware.AdminAuth(), middleware.TokenOnlyAuth())

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Github, Lock, Mail, RefreshCw, User } from 'lucide-react';
 import { API, showError, showSuccess } from '../helpers';
 import { useUser } from '../context/UserContext';
@@ -7,8 +7,12 @@ import { useUser } from '../context/UserContext';
 export function LoginPage({ status }) {
   const [inputs, setInputs] = useState({ username: '', password: '' });
   const [loading, setLoading] = useState(false);
-  const [, userDispatch] = useUser();
+  const [userState, userDispatch] = useUser();
   const navigate = useNavigate();
+
+  if (userState.user) {
+    return <Navigate to="/" replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -126,9 +130,11 @@ export function LoginPage({ status }) {
           <Link to="/reset" className="hover:text-emerald-600 transition">
             忘记密码？
           </Link>
-          <Link to="/register" className="hover:text-emerald-600 transition">
-            注册新账号
-          </Link>
+          {status?.register_enabled && (
+            <Link to="/register" className="hover:text-emerald-600 transition">
+              注册新账号
+            </Link>
+          )}
         </div>
       </div>
     </div>
