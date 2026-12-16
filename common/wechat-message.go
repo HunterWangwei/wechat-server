@@ -1,6 +1,15 @@
 package common
 
-import "encoding/xml"
+import (
+	"encoding/xml"
+	"regexp"
+)
+
+var weChatOpenIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{20,64}$`)
+
+func IsValidWeChatOpenID(openID string) bool {
+	return weChatOpenIDPattern.MatchString(openID)
+}
 
 type WeChatMessageRequest struct {
 	XMLName      xml.Name `xml:"xml"`
@@ -26,6 +35,9 @@ type WeChatMessageResponse struct {
 }
 
 func ProcessWeChatMessage(req *WeChatMessageRequest, res *WeChatMessageResponse) {
+	if !IsValidWeChatOpenID(req.FromUserName) {
+		return
+	}
 	if req.Content == "\u9a8c\u8bc1\u7801" ||
 		(req.MsgType == "event" && req.Event == "CLICK" && req.EventKey == "USER_VERIFICATION") {
 		code := GenerateAllNumberVerificationCode(6)

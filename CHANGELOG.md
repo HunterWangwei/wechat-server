@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.7 - 2026-12-16
+
+### Security
+
+- Enforce WeChat callback signature verification (`signature`, `timestamp`, `nonce`, and configured `WeChatToken`) on `POST /api/wechat` in addition to `GET /api/wechat`, using constant-time comparison and a ±5 minute timestamp window to prevent forged callbacks and replay attacks.
+- Reject WeChat callback requests when `WeChatToken` is unset, when `ToUserName` does not match the configured `WeChatOwnerID`, or when `FromUserName` fails OpenID format validation.
+
 ## v0.1.6 - 2026-08-01
 
 ### Changed
