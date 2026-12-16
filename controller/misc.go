@@ -9,17 +9,33 @@ import (
 )
 
 func GetStatus(c *gin.Context) {
+	common.OptionMapRWMutex.RLock()
+	tokenConfigured := common.WeChatToken != ""
+	appIDConfigured := common.WeChatAppID != ""
+	appSecretConfigured := common.WeChatAppSecret != ""
+	ownerConfigured := common.WeChatOwnerID != ""
+	serverAddress := common.ServerAddress
+	registerEnabled := common.RegisterEnabled
+	passwordLoginEnabled := common.PasswordLoginEnabled
+	common.OptionMapRWMutex.RUnlock()
+
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
 		"data": gin.H{
-			"version":            common.Version,
-			"start_time":         common.StartTime,
-			"email_verification": common.EmailVerificationEnabled,
-			"github_oauth":       common.GitHubOAuthEnabled,
-			"github_client_id":   common.GitHubClientId,
-			"system_name":        common.SystemName,
-			"footer_html":        common.FooterHTML,
+			"version":                 common.Version,
+			"start_time":              common.StartTime,
+			"email_verification":      common.EmailVerificationEnabled,
+			"github_oauth":            common.GitHubOAuthEnabled,
+			"github_client_id":        common.GitHubClientId,
+			"system_name":             common.SystemName,
+			"footer_html":             common.FooterHTML,
+			"server_address":          serverAddress,
+			"register_enabled":        registerEnabled,
+			"password_login_enabled":  passwordLoginEnabled,
+			"wechat_token_configured": tokenConfigured,
+			"wechat_owner_configured": ownerConfigured,
+			"wechat_configured":       tokenConfigured && appIDConfigured && appSecretConfigured,
 		},
 	})
 	return

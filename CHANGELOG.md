@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.2.0 - 2026-12-16
+
+### Changed
+
+- Migrate frontend from Create React App and Semantic UI to Vite 5, React 18, Tailwind CSS 3, and Lucide Icons.
+- Display the WeChat backend configuration panel directly on the home console for signed-in root administrators.
+- Return and display all backend configuration options (including `WeChatToken`, `WeChatAppSecret`, `WeChatEncodingAESKey`, `SMTPToken`, and `GitHubClientSecret`) in plaintext by default for root administrators, with one-click copy and explicit Save buttons.
+- Replace placeholder dashboard metrics with real service and WeChat configuration readiness status from `/api/status`.
+- Clarify `WeChatOwnerID` as the official account original ID (`ToUserName`, e.g. `gh_...`) and add JSON validation/formatting for the WeChat custom menu editor.
+
 ## v0.1.7 - 2026-12-16
 
 ### Security
